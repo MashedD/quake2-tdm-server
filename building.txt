@@ -1,0 +1,15 @@
+# Linux 64-bit (default)
+make -f Makefile_linux
+
+# Linux 32-bit (legacy)
+make -f Makefile_linux gamei386.so
+
+# Windows 32-bit (cross-compile from Linux)
+make -f Makefile.cross gamex86.dll
+
+# Windows 64-bit (cross-compile from Linux)
+make -f Makefile.cross gamex86_64.dll
+
+# Both Windows targets at once
+make -f Makefile.cross all
+
