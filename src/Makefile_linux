@@ -1,4 +1,9 @@
 # Makefile to use with linux gcc compiler
+#
+# Targets:
+#   make -f Makefile_linux gamex86_64.so  # Linux 64-bit (default)
+#   make -f Makefile_linux gamei386.so    # Linux 32-bit (legacy)
+#   make -f Makefile_linux all            # builds gamex86_64.so
 
 VERSION=0.9.2
 
@@ -11,14 +16,15 @@ endif
 ifdef DEBUG
 	CFLAGS=-Wall -g -ggdb
 else
-	CFLAGS=-Wall -DC_ONLY -Dstricmp=strcasecmp -O6 -ffast-math -funroll-loops -fexpensive-optimizations
+	CFLAGS=-Wall -DC_ONLY -Dstricmp=strcasecmp -O2 -ffast-math -funroll-loops -fexpensive-optimizations
 endif
+
+# Modern gcc (10+) needs -std=gnu89 and -fcommon for legacy Q2 code
+CFLAGS += -std=gnu89 -fcommon
 
 ifdef LIBCURL
 	CFLAGS := $(CFLAGS) -DUDSYSTEM
 endif
-
-#LFLAGS=-Wl,-s,-O6
 
 DO_CC=$(CC) $(CFLAGS) -fPIC -o $@ -c $<
 
@@ -28,8 +34,22 @@ OBJS=   tdm_plugins.o tdm_plugins_functions.o g_chase.o g_cmds.o g_combat.o g_co
 	m_move.o p_client.o p_hud.o p_view.o p_weapon.o q_shared.o \
 	p_menu.o sha1/sha1.o \
 
-all: gamei386.so
-.PHONY: all gamei386.so clean
+.PHONY: all clean
+
+all: gamex86_64.so
+
+gamex86_64.so : $(OBJS) $(OBJS:.o=.d)
+ifdef LIBCURL
+ifdef OLDGCC
+	$(CC) $(CFLAGS) -lpthread -shared -o ../$@ $(OBJS) libcurl-2.7.2.3.a
+else
+	$(CC) $(CFLAGS) -lpthread -shared -o ../$@ $(OBJS) libcurl.a
+endif
+else
+	$(CC) $(CFLAGS) -lpthread -shared -o ../$@ $(OBJS)
+endif
+	echo $$(( $$(cat build)+1 )) > build
+	sed -i.old -e 's/#define[[:space:]]*TDMVERSION[[:space:]]*.*/#define TDMVERSION "Quake2 TeamPlay DM v'$(VERSION)'b'$$(cat build)'"/' version.h
 
 gamei386.so : $(OBJS) $(OBJS:.o=.d)
 ifdef LIBCURL
@@ -63,4 +83,4 @@ increment_version:
 	svn up; \
 	sed -i.old -e 's/#define[[:space:]]*TDMVERSION[[:space:]]*.*/#define TDMVERSION "Quake2 TeamPlay DM v'$(VERSION)'r'$$(( $$(svn info --xml | grep revision | cut -d '"' -f 2 | head -n 1)+1 ))'"/' version.h
 
-deploy: clean increment_version gamei386.so
+deploy: clean increment_version gamex86_64.so
