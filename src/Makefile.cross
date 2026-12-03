@@ -45,7 +45,7 @@ build64/%.o: %.c
 	$(CC64) $(MINGW_CFLAGS) -o $@ -c $<
 
 gamex86_64.dll: $(OBJS64)
-	$(CC64) $(MINGW_CFLAGS) -shared -o ../$@ $^ -lws2_32 -lpthread
+	$(CC64) $(MINGW_CFLAGS) -shared -o ../$@ $^ -static-libgcc -lws2_32 -Wl,-Bstatic -lpthread -Wl,-Bdynamic
 	echo $$(( $$(cat build)+1 )) > build
 	sed -i.old -e 's/#define[[:space:]]*TDMVERSION[[:space:]]*.*/#define TDMVERSION "Quake2 TeamPlay DM v'$(VERSION)'b'$$(cat build)'"/' version.h
 
@@ -56,7 +56,7 @@ build32/%.o: %.c
 	$(CC32) $(MINGW_CFLAGS) -o $@ -c $<
 
 gamex86.dll: $(OBJS32)
-	$(CC32) $(MINGW_CFLAGS) -shared -o ../$@ $^ -lws2_32 -lpthread
+	$(CC32) $(MINGW_CFLAGS) -shared -o ../$@ $^ -static-libgcc -lws2_32 -Wl,-Bstatic -lpthread -Wl,-Bdynamic
 	echo $$(( $$(cat build)+1 )) > build
 	sed -i.old -e 's/#define[[:space:]]*TDMVERSION[[:space:]]*.*/#define TDMVERSION "Quake2 TeamPlay DM v'$(VERSION)'b'$$(cat build)'"/' version.h
 
